@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-
 """
 run_pipeline.py - Master wrapper for the GFP insertion finder pipeline.
 
@@ -20,8 +19,7 @@ Python packages
 Usage
 -----
     python run_pipeline.py \\
-        --fq1          replicate1.fastq \\
-        --fq2          replicate2.fastq \\
+        --fastq        run1.fastq run2.fastq \\
         --gfp          gfp_reference.fasta \\
         --chromosome   chromosome.fasta \\
         --outdir       results/ \\
@@ -99,8 +97,8 @@ def parse_args():
 
     # ── Required inputs ──────────────────────────────────────────────────────
     req = p.add_argument_group("Required inputs")
-    req.add_argument("--fq1",        required=True, help="First replicate FASTQ")
-    req.add_argument("--fq2",        required=True, help="Second replicate FASTQ")
+    req.add_argument("--fastq",      required=True, nargs="+",
+                     help="Input FASTQ file(s) (plain or gzip-compressed)")
     req.add_argument("--gfp",        required=True, help="GFP reference FASTA")
     req.add_argument("--chromosome", required=True, help="Chromosome FASTA")
     req.add_argument("--outdir",     required=True, help="Output directory")
@@ -150,11 +148,7 @@ if __name__ == "__main__":
     # ── Step 1: Concatenate ──────────────────────────────────────────────────
     merged = os.path.join(args.outdir, "merged.fastq")
     if args.start_from_step <= 1:
-        run_step(STEP_SCRIPTS[1], [
-            "--fq1", args.fq1,
-            "--fq2", args.fq2,
-            "--out", merged,
-        ], 1)
+        run_step(STEP_SCRIPTS[1], ["--fastq"] + args.fastq + ["--out", merged], 1)
 
     # ── Step 2: Align to GFP ─────────────────────────────────────────────────
     if args.start_from_step <= 2:
