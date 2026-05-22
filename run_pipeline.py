@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 """
 run_pipeline.py - Master wrapper for the GFP insertion finder pipeline.
 
@@ -20,13 +21,13 @@ Usage
 -----
     python run_pipeline.py \\
         --fastq        run1.fastq run2.fastq \\
-        --gfp          gfp_reference.fasta \\
+        --insert-ref   insert_reference.fasta \\
         --chromosome   chromosome.fasta \\
         --outdir       results/ \\
         [--genome          full_genome.fasta] \\
         [--sample-name     "My Sample"] \\
-        [--gfp-len         720] \\
-        [--min-gfp-cov     0.5] \\
+        [--insert-len      720] \\
+        [--min-insert-cov  0.5] \\
         [--min-flank       50] \\
         [--min-identity    0.80] \\
         [--min-overlap     100] \\
@@ -55,7 +56,7 @@ STEPS = [1, 2, 3, 4, 5, 6, 7]
 
 STEP_SCRIPTS = {
     1: "step1_concat.py",
-    2: "step2_align_to_gfp.py",
+    2: "step2_align_to_insert.py",
     3: "step3_extract_flanks.py",
     4: "step4_cluster_flanks.py",
     5: "step5_assemble_flanks.py",
@@ -99,7 +100,8 @@ def parse_args():
     req = p.add_argument_group("Required inputs")
     req.add_argument("--fastq",      required=True, nargs="+",
                      help="Input FASTQ file(s) (plain or gzip-compressed)")
-    req.add_argument("--gfp",        required=True, help="GFP reference FASTA")
+    req.add_argument("--insert-ref", required=True,
+                     help="Insert reference sequence (FASTA or GenBank)")
     req.add_argument("--chromosome", required=True, help="Chromosome FASTA")
     req.add_argument("--outdir",     required=True, help="Output directory")
 
@@ -112,10 +114,10 @@ def parse_args():
 
     # ── Biological parameters ────────────────────────────────────────────────
     bio = p.add_argument_group("Biological parameters")
-    bio.add_argument("--gfp-len",      type=int,   default=720,
-                     help="GFP insert length in bp (used in step 6 BED output)")
-    bio.add_argument("--min-gfp-cov",  type=float, default=0.5,
-                     help="Min fraction of GFP that must be covered by an aligned read (step 2)")
+    bio.add_argument("--insert-len",   type=int,   default=720,
+                     help="Insert sequence length in bp (used in step 6 BED output)")
+    bio.add_argument("--min-insert-cov", type=float, default=0.5,
+                     help="Min fraction of insert length that must be covered by a read alignment (step 2)")
     bio.add_argument("--min-flank",    type=int,   default=50,
                      help="Min soft-clipped bases to keep a flank (step 3)")
     bio.add_argument("--min-identity", type=float, default=0.80,
@@ -154,14 +156,14 @@ if __name__ == "__main__":
     if args.start_from_step <= 2:
         run_step(STEP_SCRIPTS[2], [
             "--merged",      merged,
-            "--gfp",         args.gfp,
+            "--insert-ref",  args.insert_ref,
             "--outdir",      args.outdir,
-            "--min-gfp-cov", str(args.min_gfp_cov),
+            "--min-insert-cov", str(args.min_insert_cov),
             "--threads",     str(args.threads),
         ] + ki, 2)
 
     # ── Step 3: Extract flanks ────────────────────────────────────────────────
-    bam = os.path.join(args.outdir, "gfp_aligned.sorted.bam")
+    bam = os.path.join(args.outdir, "insert_aligned.sorted.bam")
     if args.start_from_step <= 3:
         run_step(STEP_SCRIPTS[3], [
             "--bam",       bam,
@@ -196,7 +198,7 @@ if __name__ == "__main__":
         "--all-flanks",  all_flanks,
         "--chromosome",  args.chromosome,
         "--outdir",      args.outdir,
-        "--gfp-len",     str(args.gfp_len),
+        "--insert-len",  str(args.insert_len),
         "--window",      str(args.window),
         "--threads",     str(args.threads),
     ] + ki

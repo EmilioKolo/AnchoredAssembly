@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
+
 """
 step6_map_to_genome.py - Map flank consensus sequences to the chromosome/genome.
 
 Aligns the assembled flank consensuses from step 5 against the chromosome (and
 optionally the full genome) using minimap2. The alignment position of each flank
-gives the genomic coordinate of the GFP insertion boundary.
+gives the genomic coordinate of the insert boundary.
 
-A left-flank consensus aligns just upstream of the GFP insertion site.
+A left-flank consensus aligns just upstream of the insertion site.
 A right-flank consensus aligns just downstream.
 
 Pairs of left/right clusters from the same locus will map to adjacent positions.
@@ -25,7 +26,7 @@ Usage
         --chromosome   chromosome.fasta \\
         --outdir       results/ \\
         [--genome      full_genome.fasta] \\
-        [--gfp-len     720] \\
+        [--insert-len  720] \\
         [--window      200] \\
         [--threads     4] \\
         [--keep-intermediates]
@@ -143,7 +144,7 @@ def group_into_sites(hits: list, window: int) -> list:
 
 def parse_args():
     p = argparse.ArgumentParser(
-        description="Map GFP flank consensuses to the chromosome to find insertion coordinates.",
+        description="Map insert flank consensuses to the chromosome to find insertion coordinates.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     p.add_argument("--all-flanks",  required=True,
@@ -153,8 +154,8 @@ def parse_args():
     p.add_argument("--genome",      default=None,
                    help="Full genome FASTA (optional; used if chromosome mapping fails)")
     p.add_argument("--outdir",      required=True, help="Output directory")
-    p.add_argument("--gfp-len",     type=int, default=720,
-                   help="Length of GFP insert (bp); used to annotate insertion span in BED")
+    p.add_argument("--insert-len",  type=int, default=720,
+                   help="Length of insert (bp); used to annotate insertion span in BED")
     p.add_argument("--window",      type=int, default=200,
                    help="Coordinate window (bp) to group left/right hits into one site")
     p.add_argument("--threads",     type=int, default=4)
@@ -231,11 +232,11 @@ if __name__ == "__main__":
         for i, site in enumerate(sites, 1):
             # Use the leftmost hit position as the site anchor
             anchor = min(site, key=lambda h: h["start"])
-            gfp_start = anchor["start"]
-            gfp_end   = gfp_start + args.gfp_len
+            ins_start = anchor["start"]
+            ins_end   = ins_start + args.insert_len
             bed.write(
-                f"{anchor['chrom']}\t{gfp_start}\t{gfp_end}\t"
-                f"GFP_site_{i}\t{anchor['mapq']}\t{anchor['strand']}\n"
+                f"{anchor['chrom']}\t{ins_start}\t{ins_end}\t"
+                f"insert_site_{i}\t{anchor['mapq']}\t{anchor['strand']}\n"
             )
 
     if args.keep_intermediates:
